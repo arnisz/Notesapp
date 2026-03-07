@@ -1,0 +1,84 @@
+version: '3.9'
+
+# ══════════════════════════════════════════════════════════════
+# docker-compose.yml  –  Entwicklungsumgebung
+# ══════════════════════════════════════════════════════════════
+
+services:
+
+  # ── MariaDB ────────────────────────────────────────────────
+  db:
+    image: mariadb:11.1
+    container_name: notesapp-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword_change_me}
+      MARIADB_DATABASE:      ${DB_NAME:-notesapp}
+      MARIADB_USER:          ${DB_USER:-notesapp}
+      MARIADB_PASSWORD:      ${DB_PASSWORD:-devpassword}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--su-mysql", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout:  5s
+      retries:  5
+      start_period: 30s
+
+  # ── Backend ────────────────────────────────────────────────
+  backend:
+    build:
+      context:    ./backend
+      dockerfile: Dockerfile
+    container_name: notesapp-backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      NODE_ENV: development
+      DB_HOST:  db
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - backend_logs:/app/logs
+    networks:
+      - internal
+      - external
+    ports:
+      - "3000:3000"   # Direkter Zugriff im Dev-Modus
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout:  5s
+      retries:  3
+      start_period: 20s
+
+  # ── Frontend ───────────────────────────────────────────────
+  frontend:
+    build:
+      context:    ./frontend
+      dockerfile: Dockerfile
+    container_name: notesapp-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - external
+    ports:
+      - "8080:80"
+
+volumes:
+  db_data:
+    driver: local
+  backend_logs:
+    driver: local
+
+networks:
+  internal:
+    driver:   bridge
+    internal: true          # Kein direkter Internet-Zugriff für DB
+  external:
+    driver: bridge

@@ -1,0 +1,78 @@
+version: '3.9'
+
+# ══════════════════════════════════════════════════════════════
+# docker-compose.prod.yml  –  Produktionsumgebung (Hetzner VPS)
+# Nutzung: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# ══════════════════════════════════════════════════════════════
+
+services:
+
+  db:
+    restart: always
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE:      ${DB_NAME}
+      MARIADB_USER:          ${DB_USER}
+      MARIADB_PASSWORD:      ${DB_PASSWORD}
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-buffer-pool-size=256M
+      --max-connections=100
+      --slow-query-log=1
+      --slow-query-log-file=/var/log/mysql/slow.log
+      --long-query-time=2
+      --bind-address=0.0.0.0
+    ports: []       # Kein Port-Mapping in Produktion (nur intern erreichbar)
+
+  backend:
+    restart: always
+    environment:
+      NODE_ENV: production
+    ports: []       # Kein direkter Zugriff – nur über Nginx
+
+  frontend:
+    restart: always
+    ports: []       # Kein direkter Zugriff – nur über Nginx
+
+  # ── Nginx Reverse Proxy (Produktion) ────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: notesapp-nginx
+    restart: always
+    volumes:
+      - ./nginx/notesapp.conf:/etc/nginx/conf.d/notesapp.conf:ro
+      - /etc/letsencrypt/live/${DOMAIN}/fullchain.pem:/etc/nginx/ssl/fullchain.pem:ro
+      - /etc/letsencrypt/live/${DOMAIN}/privkey.pem:/etc/nginx/ssl/privkey.pem:ro
+      - /etc/letsencrypt/live/${DOMAIN}/chain.pem:/etc/nginx/ssl/chain.pem:ro
+      - nginx_logs:/var/log/nginx
+      - certbot_webroot:/var/www/certbot:ro
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - external
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 60s
+      timeout:  10s
+
+  # ── Certbot (Let's Encrypt) ───────────────────────────────
+  certbot:
+    image: certbot/certbot:latest
+    container_name: notesapp-certbot
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+    # Nur manuell ausführen für Erstausstellung:
+    # docker compose -f ... run --rm certbot certonly --webroot ...
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do certbot renew; sleep 12h & wait $${!}; done'"
+    networks:
+      - external
+
+volumes:
+  nginx_logs:
+  certbot_webroot:

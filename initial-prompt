@@ -1,0 +1,28 @@
+Eine Web Application mit folgenden Anforderungen.
+Benutzerverwaltung und Berechtigungsverwaltung. 
+Berechtigungsstufen
+Supervisor, soll Benutzer Anlegen und löschen können. Selbstanmeldung von Usern freigeben, Themen zu denen User sich abbonieren Setzen können. Neue Themen erstellen
+User, soll sich selbst registrieren und Themen abbonieren können. Notizen erstellen und dem Thema Zuweisen - Eine Selbstanmeldung muss vom Supervisor freigegeben werden. Neue Themen einführen
+
+Die App ist bestimmt Notizen zu Themen zu sammeln und Tagebuchartig mit Zeitstempel von Datum und Uhrzeit sichtbar zu machen.
+
+Die Userverwaltung erfolgt in einer Mariadb. Tabelle Users. Passwörter werden in 2 mal gehashten codes gespeichert. nicht in Klartext
+Eine andere Datenbanktabelle enthält Themen mit Themen_ID und Themen_Text und Kurzbeschreibung. Nur User die für das Thema freigeschaltet sind dürfen diese Daten angezeigt bekommen. Supervisor sieht auch diese Themen, auch wenn er nicht explizit freigeschaltet ist.
+Weitere Tabelle enthält die Einträge. Das ist Zeitstempel, Themen_ID, Notizen, gelöscht?
+
+Somit ist die App für die Kollaboration zu bestimmten THemen unter verschiedenen User gedacht und Notiert Notizen unveränderbar mit Zeitstempel chronologisch. Gelöschte Notizen werden durchgestrichen dargestellt mit der option diese für die Ansicht auszublenden. Der Text wid aber nicht gelöscht.
+
+Die Weboberfläche zeit beim Aufruf:
+
+Username:
+Passwort:
+
+
+Dann
+Dropdown mit Thema - mit möglichkeit der Freitext Eingabe um ein neues Thema zu setzen.
+die chronologische Liste der Einträge mit Zeitstempel oben Links
+
+Textfeld für weitere Einträge
+
+Die App soll in Webbrowsern funktionieren, aber auch auf Mobiltelefonen benutzbar sein.
+Die App wird auf einem VPS (Hetzner) gehostet und soll Sicher im Umgang sein. 

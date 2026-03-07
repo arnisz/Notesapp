@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NotesApp – Kollaborative Notizsammlung">
+  <meta name="robots" content="noindex,nofollow">
+  <!-- Security: CSP wird zusätzlich per HTTP-Header gesetzt -->
+  <title>NotesApp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+
+<!-- ── Toast Container ──────────────────────────────────── -->
+<div id="toast-container" aria-live="polite"></div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LOGIN PAGE
+════════════════════════════════════════════════════════════ -->
+<div id="login-page" class="page">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon">🗂️</span>
+      <h1>NotesApp</h1>
+      <p>Kollaborative Notizsammlung</p>
+    </div>
+
+    <form id="login-form" class="login-form" novalidate>
+      <div class="form-group">
+        <label for="login-username">Benutzername</label>
+        <input type="text" id="login-username" name="username"
+               autocomplete="username" required
+               placeholder="Benutzername eingeben">
+      </div>
+      <div class="form-group">
+        <label for="login-password">Passwort</label>
+        <input type="password" id="login-password" name="password"
+               autocomplete="current-password" required
+               placeholder="••••••••">
+      </div>
+      <button type="submit" id="login-btn" class="btn btn-primary">
+        Anmelden
+      </button>
+    </form>
+
+    <div class="login-footer">
+      Noch kein Konto?
+      <a href="#" id="show-register">Registrieren</a>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     REGISTER MODAL
+════════════════════════════════════════════════════════════ -->
+<div id="register-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="register-title">
+  <div class="modal">
+    <h2 id="register-title">Neues Konto erstellen</h2>
+    <form id="register-form" novalidate>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="form-group">
+          <label for="reg-username">Benutzername</label>
+          <input type="text" id="reg-username" name="username"
+                 autocomplete="username" required
+                 placeholder="Nur Buchstaben und Zahlen, 3–50 Zeichen"
+                 minlength="3" maxlength="50">
+        </div>
+        <div class="form-group">
+          <label for="reg-email">E-Mail-Adresse</label>
+          <input type="email" id="reg-email" name="email"
+                 autocomplete="email" required
+                 placeholder="ihre@email.de">
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Passwort</label>
+          <input type="password" id="reg-password" name="password"
+                 autocomplete="new-password" required
+                 placeholder="Mindestens 8 Zeichen">
+          <div class="pw-strength">
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+          </div>
+          <div id="pw-strength-label" class="pw-label"></div>
+        </div>
+        <div class="form-group">
+          <label for="reg-password2">Passwort bestätigen</label>
+          <input type="password" id="reg-password2" name="password2"
+                 autocomplete="new-password" required
+                 placeholder="Passwort wiederholen">
+        </div>
+      </div>
+      <p style="margin-top:16px;font-size:.8125rem;color:var(--text-muted)">
+        ℹ️ Ihr Konto muss nach der Registrierung von einem Supervisor freigeschaltet werden.
+      </p>
+      <div class="modal-actions">
+        <button type="button" id="close-register" class="btn btn-secondary">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Registrieren</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════════════════════ -->
+<div id="app-page" class="page hidden">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-brand">
+      <span>🗂️</span> NotesApp
+    </div>
+    <div class="header-spacer"></div>
+    <div class="header-user">
+      <span class="username" id="header-username"></span>
+      <span class="user-badge" id="header-role-badge"></span>
+      <button class="btn btn-secondary btn-sm" id="logout-btn">Abmelden</button>
+    </div>
+  </header>
+
+  <!-- Tab Bar -->
+  <nav class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-tab="notes" role="tab" aria-selected="true">
+      📝 Notizen
+    </button>
+    <button class="tab-btn" data-tab="topics" role="tab" aria-selected="false">
+      📂 Themen
+    </button>
+    <button class="tab-btn hidden" id="tab-admin-btn" data-tab="admin" role="tab" aria-selected="false">
+      ⚙️ Administration
+      <span class="tab-badge hidden" id="pending-badge">0</span>
+    </button>
+  </nav>
+
+  <!-- ── NOTIZEN-TAB ──────────────────────────────────────── -->
+  <main class="app-main">
+    <div id="tab-notes" class="tab-panel active" role="tabpanel">
+
+      <!-- Thema-Auswahl -->
+      <div class="topic-selector">
+        <div class="form-group" style="flex:2;min-width:200px">
+          <label for="topic-select">Thema auswählen</label>
+          <select id="topic-select">
+            <option value="">— Thema wählen —</option>
+          </select>
+        </div>
+        <div class="form-group" style="flex:2;min-width:160px">
+          <label for="new-topic-input">Neues Thema</label>
+          <input type="text" id="new-topic-input" placeholder="Themenname" maxlength="200">
+        </div>
+        <div class="form-group" style="flex:3;min-width:160px">
+          <label for="new-topic-desc">Beschreibung (optional)</label>
+          <input type="text" id="new-topic-desc" placeholder="Kurze Beschreibung" maxlength="1000">
+        </div>
+        <div style="padding-top:22px">
+          <button class="btn btn-secondary" id="add-topic-btn">+ Hinzufügen</button>
+        </div>
+      </div>
+
+      <!-- Neuer Eintrag -->
+      <div id="new-entry-section" class="new-entry-box hidden">
+        <h3>Neuer Eintrag</h3>
+        <form id="entry-form" class="entry-form" novalidate>
+          <textarea id="new-entry-text"
+                    placeholder="Notiz eingeben… (Ctrl+Enter zum Speichern)"
+                    maxlength="10000"
+                    rows="3"></textarea>
+          <div class="entry-form-actions">
+            <button type="submit" id="submit-entry-btn" class="btn btn-primary">
+              💾 Speichern
+            </button>
+            <label style="display:flex;align-items:center;gap:6px;font-size:.875rem;color:var(--text-secondary);cursor:pointer">
+              <input type="checkbox" id="toggle-deleted">
+              Gelöschte anzeigen
+            </label>
+          </div>
+        </form>
+      </div>
+
+      <!-- Einträge-Liste -->
+      <div id="entries-section" class="hidden">
+        <div class="entries-header">
+          <h3>Einträge</h3>
+          <span id="entries-count" style="font-size:.8125rem;color:var(--text-muted)"></span>
+        </div>
+        <div id="entries-list"></div>
+      </div>
+
+    </div><!-- /tab-notes -->
+
+    <!-- ── THEMEN-TAB ─────────────────────────────────────── -->
+    <div id="tab-topics" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card-header">
+          <h3>📂 Verfügbare Themen</h3>
+          <span style="font-size:.8125rem;color:var(--text-muted)">
+            Themen abonnieren, um Einträge lesen und erstellen zu können
+          </span>
+        </div>
+        <div class="card-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Thema</th>
+                <th>Beschreibung</th>
+                <th>Erstellt von</th>
+                <th>Aktionen</th>
+              </tr>
+            </thead>
+            <tbody id="topics-list-body">
+              <tr><td colspan="4"><div class="empty-state">Lade Themen…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /tab-topics -->
+
+    <!-- ── ADMIN-TAB ──────────────────────────────────────── -->
+    <div id="tab-admin" class="tab-panel" role="tabpanel">
+
+      <!-- Benutzer-Verwaltung -->
+      <div class="card" style="margin-bottom:28px">
+        <div class="card-header">
+          <h3>👥 Benutzerverwaltung</h3>
+          <button class="btn btn-secondary btn-sm" onclick="window.app && renderAdminUsers && renderAdminUsers()">↻ Aktualisieren</button>
+        </div>
+        <div class="card-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Benutzername</th>
+                <th>E-Mail</th>
+                <th>Rolle</th>
+                <th>Status</th>
+                <th>Aktionen</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body">
+              <tr><td colspan="5"><div class="empty-state">Lade Benutzer…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Themen-Verwaltung -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📂 Themenverwaltung</h3>
+        </div>
+        <div class="card-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Thema</th>
+                <th>Beschreibung</th>
+                <th>Erstellt von</th>
+                <th>Status</th>
+                <th>Aktionen</th>
+              </tr>
+            </thead>
+            <tbody id="admin-topics-body">
+              <tr><td colspan="5"><div class="empty-state">Lade Themen…</div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /tab-admin -->
+  </main>
+
+</div><!-- /app-page -->
+
+<!-- ══════════════════════════════════════════════════════════
+     GRANT ACCESS MODAL
+════════════════════════════════════════════════════════════ -->
+<div id="grant-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h2>Zugriff vergeben</h2>
+    <p style="margin-bottom:16px;color:var(--text-secondary);font-size:.875rem">
+      Thema: <strong id="grant-topic-name" style="color:var(--accent)"></strong>
+    </p>
+
+    <div class="form-group" style="margin-bottom:16px">
+      <label for="grant-user-select">Benutzer auswählen</label>
+      <select id="grant-user-select">
+        <option value="">— Benutzer wählen —</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:20px">
+      <p style="font-size:.8125rem;color:var(--text-muted);margin-bottom:8px">Aktuelle Abonnenten:</p>
+      <div id="current-subscribers" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="close-grant-modal">Schließen</button>
+      <button class="btn btn-primary"   id="grant-access-btn">✓ Zugriff vergeben</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/js/app.js"></script>
+
+<script>
+  // Ctrl+Enter zum Absenden im Textfeld
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      const form = document.getElementById('entry-form');
+      if (form && !form.closest('.hidden')) {
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      }
+    }
+  });
+</script>
+
+</body>
+</html>

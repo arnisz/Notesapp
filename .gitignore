@@ -1,0 +1,35 @@
+# Umgebungsvariablen (NIEMALS committen!)
+.env
+backend/.env
+*.env.local
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Logs
+logs/
+*.log
+
+# Build-Artefakte
+dist/
+build/
+
+# SSL-Zertifikate
+nginx/ssl/
+*.pem
+*.key
+*.crt
+
+# Datenbank-Backups
+*.sql.gz
+backup_*.sql
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
