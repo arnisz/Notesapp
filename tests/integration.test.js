@@ -232,6 +232,27 @@ describe('RBAC', () => {
       .send({ active: true });
     expect(res.status).toBe(200);
   });
+
+  test('User sieht keine Einträge aus deaktivierten Themen', async () => {
+    const deactivate = await request(app)
+      .patch(`/api/topics/${testTopicId}/activate`)
+      .set('Cookie', supervisorCookie)
+      .set('X-CSRF-Token', supervisorCsrf)
+      .send({ is_active: false });
+    expect(deactivate.status).toBe(200);
+
+    const denied = await request(app)
+      .get(`/api/entries?topic_id=${testTopicId}`)
+      .set('Cookie', userCookie);
+    expect(denied.status).toBe(403);
+
+    const activate = await request(app)
+      .patch(`/api/topics/${testTopicId}/activate`)
+      .set('Cookie', supervisorCookie)
+      .set('X-CSRF-Token', supervisorCsrf)
+      .send({ is_active: true });
+    expect(activate.status).toBe(200);
+  });
 });
 
 // ── Security Tests ────────────────────────────────────────────
