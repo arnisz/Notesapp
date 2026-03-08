@@ -10,15 +10,27 @@ const logger = require('../utils/logger');
 
 router.use(authenticate, isUser);
 
+function parsePositiveIntStrict(rawValue) {
+  if (typeof rawValue === 'number') {
+    return Number.isInteger(rawValue) && rawValue > 0 ? rawValue : null;
+  }
+
+  if (typeof rawValue !== 'string' || !/^\d+$/.test(rawValue)) {
+    return null;
+  }
+
+  const parsed = Number(rawValue);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 // ── GET /api/entries?topic_id=X&show_deleted=true ────────────
 router.get('/', async (req, res) => {
-  const topicId    = parseInt(req.query.topic_id, 10);
+  const topicId     = parsePositiveIntStrict(req.query.topic_id);
   const showDeleted = req.query.show_deleted === 'true';
   const limit      = Math.min(parseInt(req.query.limit  || '100', 10), 500);
   const offset     = Math.max(parseInt(req.query.offset || '0',   10), 0);
 
-  // WICHTIG: Strenge Validierung
-  if (!topicId || isNaN(topicId) || topicId <= 0) {
+  if (!topicId) {
     return res.status(400).json({ error: 'Gültige topic_id erforderlich' });
   }
 

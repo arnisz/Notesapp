@@ -185,6 +185,13 @@ describe('Entries', () => {
     expect(res.body.entries.length).toBeGreaterThanOrEqual(1);
   });
 
+  test('Ungültige topic_id mit angehängtem Text wird abgelehnt', async () => {
+    const res = await request(app)
+      .get(`/api/entries?topic_id=${testTopicId}abc`)
+      .set('Cookie', userCookie);
+    expect(res.status).toBe(400);
+  });
+
   test('Eintrag kann weich gelöscht werden', async () => {
     const res = await request(app)
       .patch(`/api/entries/${testEntryId}/delete`)
