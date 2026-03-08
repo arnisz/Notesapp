@@ -164,6 +164,11 @@ async function renderApp() {
 
   await loadTopics();
   renderTopicSelector();
+
+  // WICHTIG: Verstecke Einträge initial
+  $('new-entry-section').classList.add('hidden');
+  $('entries-section').classList.add('hidden');
+
   showTab('notes');
 }
 
@@ -193,20 +198,30 @@ function renderTopicSelector() {
   if (current) loadEntries(current.topic_id);
 }
 
-async function handleTopicChange() {
-  const sel = $('topic-select');
-  const id  = parseInt(sel.value, 10);
+async function handleTopicChange(e) {
+  const topicId = parseInt(e.target.value, 10);
 
-  if (!id) {
+  // Kein Thema ausgewählt
+  if (!topicId || topicId <= 0) {
     state.currentTopic = null;
-    $('entries-section').classList.add('hidden');
+    state.entries = [];
     $('new-entry-section').classList.add('hidden');
+    $('entries-section').classList.add('hidden');
     return;
   }
 
-  state.currentTopic = state.topics.find(t => t.topic_id === id) || null;
+  const topic = state.topics.find(t => t.topic_id === topicId);
+  if (!topic) {
+    toast('Thema nicht gefunden', 'error');
+    return;
+  }
+
+  state.currentTopic = topic;
+  await loadEntries(topicId);
+
+  // Zeige "Neuer Eintrag" nur bei aktivem Thema
   $('new-entry-section').classList.remove('hidden');
-  await loadEntries(id);
+  $('entries-section').classList.remove('hidden');
 }
 
 async function handleNewTopic() {
@@ -229,17 +244,26 @@ async function handleNewTopic() {
 
 // ── Entries ────────────────────────────────────────────────
 async function loadEntries(topicId) {
+  // WICHTIG: Prüfe, ob topicId gültig ist
+  if (!topicId || topicId <= 0) {
+    state.entries = [];
+    renderEntries();
+    return;
+  }
+
   const section = $('entries-section');
   section.classList.remove('hidden');
   $('entries-list').innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
 
   try {
-    const data    = await api.getEntries(topicId, state.showDeleted);
-    state.entries = data.entries;
+    const data = await api.getEntries(topicId, state.showDeleted);
+    state.entries = data.entries || [];
     renderEntries();
   } catch (err) {
-    toast('Einträge konnten nicht geladen werden: ' + err.message, 'error');
-    $('entries-list').innerHTML = `<div class="empty-state">Fehler: ${esc(err.message)}</div>`;
+    console.error('Fehler beim Laden der Einträge:', err);
+    toast(err.message || 'Fehler beim Laden der Einträge', 'error');
+    state.entries = [];
+    renderEntries();
   }
 }
 

@@ -17,8 +17,9 @@ router.get('/', async (req, res) => {
   const limit      = Math.min(parseInt(req.query.limit  || '100', 10), 500);
   const offset     = Math.max(parseInt(req.query.offset || '0',   10), 0);
 
-  if (!topicId || isNaN(topicId)) {
-    return res.status(400).json({ error: 'topic_id erforderlich' });
+  // WICHTIG: Strenge Validierung
+  if (!topicId || isNaN(topicId) || topicId <= 0) {
+    return res.status(400).json({ error: 'Gültige topic_id erforderlich' });
   }
 
   try {
