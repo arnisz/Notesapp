@@ -198,13 +198,26 @@ function renderTopicSelector() {
   if (current) loadEntries(current.topic_id);
 }
 
+function parseTopicId(value) {
+  if (typeof value === 'number') {
+    return Number.isInteger(value) && value > 0 ? value : null;
+  }
+
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 async function handleTopicChange(e) {
-  const topicId = parseInt(e.target.value, 10);
+  const topicId = parseTopicId(e.target.value);
   const newEntrySection = $('new-entry-section');
   const entriesSection = $('entries-section');
 
   // Kein Thema ausgewählt
-  if (!topicId || topicId <= 0) {
+  if (!topicId) {
     state.currentTopic = null;
     state.entries = [];
     newEntrySection.classList.add('hidden');
@@ -246,8 +259,9 @@ async function handleNewTopic() {
 
 // ── Entries ────────────────────────────────────────────────
 async function loadEntries(topicId) {
-  // WICHTIG: Prüfe, ob topicId gültig ist
-  if (!topicId || topicId <= 0) {
+  const validTopicId = parseTopicId(topicId);
+
+  if (!validTopicId) {
     state.entries = [];
     renderEntries();
     return;
@@ -258,7 +272,7 @@ async function loadEntries(topicId) {
   $('entries-list').innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
 
   try {
-    const data = await api.getEntries(topicId, state.showDeleted);
+    const data = await api.getEntries(validTopicId, state.showDeleted);
     state.entries = data.entries || [];
     renderEntries();
   } catch (err) {
