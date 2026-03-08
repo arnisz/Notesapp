@@ -56,9 +56,18 @@ function showTab(name) {
 async function init() {
   try {
     const data = await api.me();
+
+    // Prüfe, ob user existiert (wichtig bei Fehlern!)
+    if (!data || !data.user) {
+      console.warn('Keine Benutzerdaten vom Server erhalten');
+      showPage('login');
+      return;
+    }
+
     state.user = data.user;
     renderApp();
-  } catch (_) {
+  } catch (err) {
+    console.error('Init-Fehler:', err);
     showPage('login');
   }
 }
