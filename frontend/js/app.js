@@ -200,13 +200,15 @@ function renderTopicSelector() {
 
 async function handleTopicChange(e) {
   const topicId = parseInt(e.target.value, 10);
+  const newEntrySection = $('new-entry-section');
+  const entriesSection = $('entries-section');
 
   // Kein Thema ausgewählt
   if (!topicId || topicId <= 0) {
     state.currentTopic = null;
     state.entries = [];
-    $('new-entry-section').classList.add('hidden');
-    $('entries-section').classList.add('hidden');
+    newEntrySection.classList.add('hidden');
+    entriesSection.classList.add('hidden');
     return;
   }
 
@@ -220,8 +222,8 @@ async function handleTopicChange(e) {
   await loadEntries(topicId);
 
   // Zeige "Neuer Eintrag" nur bei aktivem Thema
-  $('new-entry-section').classList.remove('hidden');
-  $('entries-section').classList.remove('hidden');
+  newEntrySection.classList.remove('hidden');
+  entriesSection.classList.remove('hidden');
 }
 
 async function handleNewTopic() {
