@@ -22,8 +22,22 @@ router.get('/', async (req, res) => {
   }
 
   try {
-    // Zugriffsprüfung: Supervisor sieht alles, User nur abonnierte Themen
+    const [topic] = await db.query(
+      'SELECT topic_id, is_active FROM topics WHERE topic_id = ?',
+      [topicId]
+    );
+
+    if (!topic) {
+      return res.status(404).json({ error: 'Thema nicht gefunden' });
+    }
+
+    // Zugriffsprüfung: Supervisor sieht alles,
+    // User nur freigeschaltete UND abonnierte Themen.
     if (req.user.role !== 'supervisor') {
+      if (!topic.is_active) {
+        return res.status(403).json({ error: 'Kein Zugriff auf dieses Thema' });
+      }
+
       const [access] = await db.query(
         'SELECT 1 FROM user_topics WHERE user_id = ? AND topic_id = ?',
         [req.user.user_id, topicId]
@@ -33,7 +47,8 @@ router.get('/', async (req, res) => {
       }
     }
 
-    const deleteFilter = showDeleted ? '' : 'AND e.deleted = FALSE';
+    const entryDeleteFilter = showDeleted ? '' : 'AND e.deleted = FALSE';
+    const countDeleteFilter = showDeleted ? '' : 'AND deleted = FALSE';
 
     const entries = await db.query(
       `SELECT e.entry_id, e.timestamp, e.note_text, e.deleted, e.deleted_at,
@@ -42,14 +57,14 @@ router.get('/', async (req, res) => {
        FROM entries e
        JOIN users u ON u.user_id = e.user_id
        LEFT JOIN users d ON d.user_id = e.deleted_by
-       WHERE e.topic_id = ? ${deleteFilter}
+       WHERE e.topic_id = ? ${entryDeleteFilter}
        ORDER BY e.timestamp DESC
        LIMIT ? OFFSET ?`,
       [topicId, limit, offset]
     );
 
     const [{ total }] = await db.query(
-      `SELECT COUNT(*) AS total FROM entries WHERE topic_id = ? ${deleteFilter}`,
+      `SELECT COUNT(*) AS total FROM entries WHERE topic_id = ? ${countDeleteFilter}`,
       [topicId]
     );
 
