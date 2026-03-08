@@ -1,5 +1,3 @@
-version: '3.9'
-
 # ══════════════════════════════════════════════════════════════
 # docker-compose.yml  –  Entwicklungsumgebung
 # ══════════════════════════════════════════════════════════════
@@ -12,7 +10,7 @@ services:
     container_name: notesapp-db
     restart: unless-stopped
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpassword_change_me}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MARIADB_DATABASE:      ${DB_NAME:-notesapp}
       MARIADB_USER:          ${DB_USER:-notesapp}
       MARIADB_PASSWORD:      ${DB_PASSWORD:-devpassword}
@@ -69,6 +67,20 @@ services:
       - external
     ports:
       - "8080:80"
+
+  #-- Adminer--------------------------------------------------
+  adminer:
+    image: adminer:latest
+    container_name: notesapp-adminer
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - db
+    networks:
+      - internal
+      - external
+
 
 volumes:
   db_data:
